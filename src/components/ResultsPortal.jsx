@@ -292,13 +292,19 @@ export default function ResultsPortal() {
   const isSeniorClass = selectedClass.startsWith('SS ');
 
   const assignedClasses = React.useMemo(() => {
-    if (!user?.class) return [];
-    if (Array.isArray(user.class)) return user.class;
-    return String(user.class)
+    const rawClasses = user?.classes || user?.class || [];
+
+    if (Array.isArray(rawClasses)) {
+      return rawClasses
+        .map((className) => String(className).trim())
+        .filter(Boolean);
+    }
+
+    return String(rawClasses)
       .split(/[,;|]+/)
       .map((className) => className.trim())
       .filter(Boolean);
-  }, [user?.class]);
+  }, [user?.classes, user?.class]);
 
   const canEditSelectedClass = React.useMemo(() => {
     if (user?.role === 'admin') return true;

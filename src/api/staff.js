@@ -86,3 +86,18 @@ export const deleteStaff = async (staffId) => {
     throw error.response?.data?.message || 'Failed to delete staff. Please try again.';
   }
 };
+
+/**
+ * Update a staff member's assigned classes (admin only)
+ * @param {string} staffId - Staff member ID
+ * @param {string[]} classes - List of assigned classes
+ * @returns {Promise} - Returns updated staff
+ */
+export const updateStaffClasses = async (staffId, classes) => {
+  try {
+    const response = await apiClient.patch(`/staff/${staffId}/classes`, { classes });
+    return response.data;
+  } catch (error) {
+    throw error.response?.data?.message || 'Failed to update staff assigned classes. Please try again.';
+  }
+};

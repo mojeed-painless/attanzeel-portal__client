@@ -33,6 +33,8 @@ export default function ProfilePortal() {
     lastName: '',
     username: '',
     class: '',
+    classes: [],
+    role: '',
   });
 
   const [profilePicture, setProfilePicture] = useState(profileImg);
@@ -50,6 +52,8 @@ export default function ProfilePortal() {
     whatsappNumber: '09014457562',
   });
 
+  const isStaffProfile = userData.role === 'staff';
+
   useEffect(() => {
     const fetchProfileData = async () => {
       setIsLoading(true);
@@ -62,6 +66,8 @@ export default function ProfilePortal() {
           lastName: user.lastName || '',
           username: user.username || '',
           class: user.class || '',
+          classes: Array.isArray(user.classes) ? user.classes : (user.class ? [user.class] : []),
+          role: user.role || '',
         });
         
         if (user.profilePicture) {
@@ -201,6 +207,15 @@ export default function ProfilePortal() {
     }));
   };
 
+  const formatClassList = (value) => {
+    if (Array.isArray(value) && value.length) return value.join(', ');
+    if (Array.isArray(value) && !value.length) return '';
+    if (typeof value === 'string' && value.trim()) return value;
+    return '';
+  };
+
+  const assignedClassesText = formatClassList(userData.classes) || formatClassList(userData.class) || '-';
+
   return (
     <section className="profile__container">
       <div className="profile__images">
@@ -281,7 +296,7 @@ export default function ProfilePortal() {
                     className="profile__input"
                   />
                 ) : (
-                  <p>{userData.class || '-'}</p>
+                  <p>{isStaffProfile ? assignedClassesText : (userData.class || '-')}</p>
                 )}
               </div>
             </div>
@@ -346,63 +361,105 @@ export default function ProfilePortal() {
         <div className="profile__guardian-details">
           <h5>
             <span className="profile__details-icon"><User size={19}/></span>
-            Guardian Details
+            {isStaffProfile ? 'Assigned Classes' : 'Guardian Details'}
           </h5>
 
           <div className="profile__details">
-            <div>
-              <span className="profile__details-icon"><User size={18}/></span>
-
+            {isStaffProfile ? (
               <div>
-                <small>Guardian Name</small>
-                {isEditing ? (
-                  <input
-                    type="text"
-                    value={editableData.guardianName}
-                    onChange={(e) => handleInputChange('guardianName', e.target.value)}
-                    className="profile__input"
-                  />
-                ) : (
-                  <p>{editableData.guardianName}</p>
-                )}
+                {/* <span className="profile__details-icon"><User size={18}/></span> */}
+
+                {/* <div>
+                  <small>Class 1</small>
+                  {isEditing ? (
+                    <input
+                      type="text"
+                      value={editableData.class1}
+                      onChange={(e) => handleInputChange('class1', e.target.value)}
+                      className="profile__input"
+                    />
+                  ) : (
+                    <p>{editableData.class1}</p>
+                  )}
+                </div>
+
+                <span className="profile__details-icon"><User size={18}/></span>
+
+                <div>
+                  <small>Class 2</small>
+                  {isEditing ? (
+                    <input
+                      type="text"
+                      value={editableData.class2}
+                      onChange={(e) => handleInputChange('class2', e.target.value)}
+                      className="profile__input"
+                    />
+                  ) : (
+                    <p>{editableData.class2}</p>
+                  )}
+                </div> */}
               </div>
-            </div>
-
-            <div>
-              <span className="profile__details-icon"><BellRing size={18}/></span>
-
+            ) : (
               <div>
-                <small>Contact Number</small>
-                {isEditing ? (
-                  <input
-                    type="tel"
-                    value={editableData.contactNumber}
-                    onChange={(e) => handleInputChange('contactNumber', e.target.value)}
-                    className="profile__input"
-                  />
-                ) : (
-                  <p>{editableData.contactNumber}</p>
-                )}
-              </div>
-            </div>
+                <div>
+                  <span className="profile__details-icon"><User size={18}/></span>
 
-            <div>
-              <span className="profile__details-icon"><Clock4 size={18}/></span>
+                  <div>
+                    <small>{isStaffProfile ? 'Assigned Classes' : 'Guardian Name'}</small>
+                    {isEditing ? (
+                      <input
+                        type="text"
+                        value={isStaffProfile ? (assignedClassesText || '') : editableData.guardianName}
+                        onChange={(e) => {
+                          if (isStaffProfile) return;
+                          handleInputChange('guardianName', e.target.value);
+                        }}
+                        className="profile__input"
+                        disabled={isStaffProfile}
+                      />
+                    ) : (
+                      <p>{isStaffProfile ? assignedClassesText : editableData.guardianName || '-'}</p>
+                    )}
+                  </div>
+                </div>
 
-              <div>
-                <small>Whatsapp Number</small>
-                {isEditing ? (
-                  <input
-                    type="tel"
-                    value={editableData.whatsappNumber}
-                    onChange={(e) => handleInputChange('whatsappNumber', e.target.value)}
-                    className="profile__input"
-                  />
-                ) : (
-                  <p>{editableData.whatsappNumber}</p>
-                )}
+                <div>
+                  <span className="profile__details-icon"><BellRing size={18}/></span>
+
+                  <div>
+                    <small>Contact Number</small>
+                    {isEditing ? (
+                      <input
+                        type="tel"
+                        value={editableData.contactNumber}
+                        onChange={(e) => handleInputChange('contactNumber', e.target.value)}
+                        className="profile__input"
+                      />
+                    ) : (
+                      <p>{editableData.contactNumber}</p>
+                    )}
+                  </div>
+                </div>
+
+                <div>
+                  <span className="profile__details-icon"><Clock4 size={18}/></span>
+
+                  <div>
+                    <small>Whatsapp Number</small>
+                    {isEditing ? (
+                      <input
+                        type="tel"
+                        value={editableData.whatsappNumber}
+                        onChange={(e) => handleInputChange('whatsappNumber', e.target.value)}
+                        className="profile__input"
+                      />
+                    ) : (
+                      <p>{editableData.whatsappNumber}</p>
+                    )}
+                  </div>
+                </div>
               </div>
-            </div>
+            )}
           </div>
         </div>
       </div>

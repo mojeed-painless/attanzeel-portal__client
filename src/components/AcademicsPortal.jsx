@@ -14,6 +14,7 @@ import {
   getStaffById,
   updateStaffApproval,
   deleteStaff,
+  updateStaffClasses,
 } from '../api/staff';
 import UnderDevelopment from './UnderDevelopment.jsx';
 import Bills from './Bills.jsx';
@@ -425,6 +426,46 @@ function StaffManagement() {
     }
   };
 
+  const handleSaveAssignedClasses = async (classes) => {
+    if (!selectedStaff) return;
+
+    try {
+      setLoading(true);
+      const staffId = selectedStaff.id || selectedStaff._id;
+      const response = await updateStaffClasses(staffId, Array.isArray(classes) ? classes : []);
+
+      const normalizedClasses = Array.isArray(response?.staff?.classes)
+        ? response.staff.classes
+        : Array.isArray(classes)
+          ? classes
+          : [];
+
+      setSelectedStaff((prev) => prev ? {
+        ...prev,
+        class: normalizedClasses[0] || '',
+        classes: normalizedClasses,
+      } : prev);
+
+      setStaff((prev) => prev.map((staffMember) => {
+        const currentId = staffMember.id || staffMember._id;
+        return currentId === staffId
+          ? {
+              ...staffMember,
+              class: normalizedClasses[0] || '',
+              classes: normalizedClasses,
+            }
+          : staffMember;
+      }));
+
+      setError('');
+      await fetchStaff();
+    } catch (err) {
+      setError(err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
     <div className="staff-management-section">
       {loading && staff.length === 0 ? (
@@ -489,6 +530,7 @@ function StaffManagement() {
                     onApprove={() => openModal(selectedStaff, 'approve')}
                     onDisapprove={() => openModal(selectedStaff, 'disapprove')}
                     onDelete={() => openModal(selectedStaff, 'delete')}
+                    onSaveClasses={handleSaveAssignedClasses}
                   />
                 </div>
                 <div className="modal-footer">
