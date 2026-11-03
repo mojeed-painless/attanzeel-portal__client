@@ -1,4 +1,3 @@
-
 :root {
   --primary-blue: #2563eb;
   --bg-main: #f9fafb;
@@ -135,7 +134,7 @@
   padding: 1rem 2rem;
   background: #fff;
   border-bottom: 1px solid var(--border-color);
-  width: calc(100vw -2rem);
+  width: calc(100vw - 2rem);
 }
 
 .module-active .card-grid {

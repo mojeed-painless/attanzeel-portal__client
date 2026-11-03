@@ -5,13 +5,11 @@ import { getAllClasses } from '../api/classes';
 import {
   getNextStudentUsername,
   getAllStudents,
-  getStudentById,
   updateStudentApproval,
   deleteStudent,
 } from '../api/students';
 import {
   getAllStaff,
-  getStaffById,
   updateStaffApproval,
   deleteStaff,
   updateStaffClasses,
@@ -23,13 +21,20 @@ import LoadingEffect from './LoadingEffect.jsx';
 import ProfileBox from './ProfileBox.jsx';
 import '../assets/styles/academics-portal.css';
 import { AcademicsModules } from '../data.js';
-import { Eye, EyeOff, Search, Filter, ChevronLeft, SearchX, X,
+import {
+  Eye,
+  EyeOff,
+  Search,
+  Filter,
+  ChevronLeft,
+  SearchX,
+  X,
   Clock,
   Calendar,
   Edit3,
- } from 'lucide-react';
+} from 'lucide-react';
 
- import "../assets/styles/bills.css";
+import '../assets/styles/bills.css';
 
 function AcademicsSettings() {
   const [settings, setSettings] = useState({
@@ -95,39 +100,33 @@ function AcademicsSettings() {
             <p className="settings-card__subtitle">Manage the active timeline for the institution</p>
             {message && <div className="message-alert">{message}</div>}
           </div>
-        
-          {!editMode && <button className="btn-edit" onClick={handleEditClick}>
-            <Edit3 size={16} /> Edit
-          </button>}
+
+          {!editMode && <button className="btn-edit" onClick={handleEditClick}><Edit3 size={16} /> Edit</button>}
         </div>
 
-      {!editMode ? (
-        <div className="settings-card__body">
-          <div className='info-tile info-tile--blue'>
-            <div className="info-tile__icon info-tile__icon--blue">
-              <Clock size={20} />
+        {!editMode ? (
+          <div className="settings-card__body">
+            <div className='info-tile info-tile--blue'>
+              <div className="info-tile__icon info-tile__icon--blue"><Clock size={20} /></div>
+              <div className="info-tile__content">
+                <label>Current Term</label>
+                <span>
+                  {settings.currentTerm === 'First Term' ? '1st Term' :
+                    settings.currentTerm === 'Second Term' ? '2nd Term' :
+                    '3rd Term'}
+                </span>
+              </div>
             </div>
-            <div className="info-tile__content">
-              <label>Current Term</label>
-              <span>
-                {settings.currentTerm === 'First Term' ? '1st Term' : 
-                settings.currentTerm === 'Second Term' ? '2nd Term' : 
-                '3rd Term'}
-              </span>
-            </div>
-          </div>
 
-          <div className='info-tile info-tile--green'>
-            <div className="info-tile__icon info-tile__icon--green">
-              <Calendar size={20} />
-            </div>
-            <div className="info-tile__content">
-              <label>Current Session</label>
-              <span>{settings.currentSession}</span>
+            <div className='info-tile info-tile--green'>
+              <div className="info-tile__icon info-tile__icon--green"><Calendar size={20} /></div>
+              <div className="info-tile__content">
+                <label>Current Session</label>
+                <span>{settings.currentSession}</span>
+              </div>
             </div>
           </div>
-        </div>
-      ) : (
+        ) : (
           <div className="settings-edit">
             <div className="settings-form-group">
               <label>
@@ -154,15 +153,11 @@ function AcademicsSettings() {
               </label>
             </div>
             <div className="settings-actions">
-              <button className="btn-cancel" onClick={handleCancel} disabled={updating}>
-                Cancel
-              </button>
-              <button className="btn-save" onClick={handleSave} disabled={updating}>
-                {updating ? 'Saving...' : 'Save Changes'}
-              </button>
+              <button className="btn-cancel" onClick={handleCancel} disabled={updating}>Cancel</button>
+              <button className="btn-save" onClick={handleSave} disabled={updating}>{updating ? 'Saving...' : 'Save Changes'}</button>
             </div>
           </div>
-      )}
+        )}
       </div>
     </section>
   );
@@ -183,13 +178,6 @@ function AddNewStudent() {
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
-
-  useEffect(() => {
-    const initialize = async () => {
-      await Promise.all([fetchClassOptions(), fetchNextStudentUsername()]);
-    };
-    initialize();
-  }, []);
 
   const fetchClassOptions = async () => {
     try {
@@ -215,6 +203,13 @@ function AddNewStudent() {
       console.error('Error fetching next student username:', err);
     }
   };
+
+  useEffect(() => {
+    const initialize = async () => {
+      await Promise.all([fetchClassOptions(), fetchNextStudentUsername()]);
+    };
+    initialize();
+  }, []);
 
   const handleInputChange = (field, value) => {
     setStudentForm((prev) => {
@@ -371,10 +366,6 @@ function StaffManagement() {
   const [modalType, setModalType] = useState('view');
   const [showModal, setShowModal] = useState(false);
 
-  useEffect(() => {
-    fetchStaff();
-  }, []);
-
   const fetchStaff = async () => {
     try {
       setLoading(true);
@@ -387,6 +378,20 @@ function StaffManagement() {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const initialize = async () => {
+      if (cancelled) return;
+      await fetchStaff();
+    };
+
+    initialize();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const openModal = (staffMember, type) => {
     setSelectedStaff(staffMember);
@@ -522,46 +527,44 @@ function StaffManagement() {
 
       {showModal && selectedStaff && (
         <div className="profile-modal-overlay" onClick={closeModal}>
-            {modalType === 'view' ? (
-              <div className="modal-box-content" onClick={(e) => e.stopPropagation()}>
-                <div className="modal-box-body">
-                  <ProfileBox
-                    userInfo={selectedStaff}
-                    onApprove={() => openModal(selectedStaff, 'approve')}
-                    onDisapprove={() => openModal(selectedStaff, 'disapprove')}
-                    onDelete={() => openModal(selectedStaff, 'delete')}
-                    onSaveClasses={handleSaveAssignedClasses}
-                  />
-                </div>
-                <div className="modal-footer">
-                  <button className="box-btn" onClick={closeModal}><X size={16}/></button>
-                </div>
+          {modalType === 'view' ? (
+            <div className="modal-box-content" onClick={(e) => e.stopPropagation()}>
+              <div className="modal-box-body">
+                <ProfileBox
+                  userInfo={selectedStaff}
+                  onApprove={() => openModal(selectedStaff, 'approve')}
+                  onDisapprove={() => openModal(selectedStaff, 'disapprove')}
+                  onDelete={() => openModal(selectedStaff, 'delete')}
+                  onSaveClasses={handleSaveAssignedClasses}
+                />
               </div>
-            ) : (
-              <div className="modal-content" onClick={(e) => e.stopPropagation()}>
-                <h4>{modalType === 'approve' ? 'Activate Staff Member' : modalType === 'disapprove' ? 'Deactivate Staff Member' : 'Delete Staff Member'}</h4>
-                <div className="modal-body">
-                  <p>
-                    Are you sure you want to {modalType === 'approve' ? 'activate' : modalType === 'disapprove' ? 'deactivate' : 'delete'}{' '}
-                    <strong>{selectedStaff.firstName} {selectedStaff.lastName}</strong>?
-                  </p>
-                  {modalType === 'delete' && <p>This action cannot be undone.</p>}
-                </div>
-                <div className="modal-footer">
-                  <button className="btn-secondary" onClick={closeModal} disabled={loading}>
-                    Cancel
-                  </button>
-                  <button
-                    className={`btn-primary ${modalType === 'delete' ? 'btn-delete' : modalType === 'approve' ? 'btn-approve' : 'btn-disapprove'}`}
-                    onClick={modalType === 'delete' ? handleConfirmDelete : () => handleConfirmApproval(modalType === 'approve')}
-                    disabled={loading}
-                  >
-                    {loading ? (modalType === 'delete' ? 'Deleting...' : modalType === 'approve' ? 'Activating...' : 'Deactivating...') : modalType === 'delete' ? 'Delete' : modalType === 'approve' ? 'Activate' : 'Deactivate'}
-                  </button>
-                </div>
+              <div className="modal-footer">
+                <button className="box-btn" onClick={closeModal}><X size={16} /></button>
               </div>
-            )}
-          </div>
+            </div>
+          ) : (
+            <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+              <h4>{modalType === 'approve' ? 'Activate Staff Member' : modalType === 'disapprove' ? 'Deactivate Staff Member' : 'Delete Staff Member'}</h4>
+              <div className="modal-body">
+                <p>
+                  Are you sure you want to {modalType === 'approve' ? 'activate' : modalType === 'disapprove' ? 'deactivate' : 'delete'}{' '}
+                  <strong>{selectedStaff.firstName} {selectedStaff.lastName}</strong>?
+                </p>
+                {modalType === 'delete' && <p>This action cannot be undone.</p>}
+              </div>
+              <div className="modal-footer">
+                <button className="btn-secondary" onClick={closeModal} disabled={loading}>Cancel</button>
+                <button
+                  className={`btn-primary ${modalType === 'delete' ? 'btn-delete' : modalType === 'approve' ? 'btn-approve' : 'btn-disapprove'}`}
+                  onClick={modalType === 'delete' ? handleConfirmDelete : () => handleConfirmApproval(modalType === 'approve')}
+                  disabled={loading}
+                >
+                  {loading ? (modalType === 'delete' ? 'Deleting...' : modalType === 'approve' ? 'Activating...' : 'Deactivating...') : modalType === 'delete' ? 'Delete' : modalType === 'approve' ? 'Activate' : 'Deactivate'}
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
       )}
     </div>
   );
@@ -579,10 +582,6 @@ function StudentsManagement() {
   const [filterStatus, setFilterStatus] = useState('');
   const [activeFilter, setActiveFilter] = useState(false);
 
-  useEffect(() => {
-    fetchStudents();
-  }, []);
-
   const fetchStudents = async () => {
     try {
       setLoading(true);
@@ -596,6 +595,20 @@ function StudentsManagement() {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const initialize = async () => {
+      if (cancelled) return;
+      await fetchStudents();
+    };
+
+    initialize();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const openModal = (student, type) => {
     setSelectedStudent(student);
@@ -693,7 +706,6 @@ function StudentsManagement() {
                 name='search2'
               />
             </div>
-            
           </div>
 
           {error && <div className="error-alert">{error}</div>}
@@ -751,44 +763,42 @@ function StudentsManagement() {
         <div className="profile-modal-overlay" onClick={closeModal}>
           {modalType === 'view' ? (
             <div className="modal-box-content" onClick={(e) => e.stopPropagation()}>
-                <div className="modal-box-body">
-                  <ProfileBox
-                    userInfo={selectedStudent}
-                    onApprove={() => openModal(selectedStudent, 'approve')}
-                    onDisapprove={() => openModal(selectedStudent, 'disapprove')}
-                    onDelete={() => openModal(selectedStudent, 'delete')}
-                  />
-                </div>
-
-                <div className="modal-footer">
-                  <button className="box-btn" onClick={closeModal}><X size={20}/></button>
-                </div>
-            </div>
-            ) : (
-              <div className="modal-content" onClick={(e) => e.stopPropagation()}>
-                <h3>{modalType === 'approve' ? 'Activate Student' : modalType === 'disapprove' ? 'Deactivate Student' : 'Delete Student'}</h3>
-                <div className="modal-body">
-                  <p>
-                    Are you sure you want to {modalType === 'approve' ? 'activate' : modalType === 'disapprove' ? 'deactivate' : 'delete'}{' '}
-                    <strong>{selectedStudent.firstName} {selectedStudent.lastName}</strong>?
-                  </p>
-                  {modalType === 'delete' && <p>This action cannot be undone.</p>}
-                </div>
-                <div className="modal-footer">
-                  <button className="btn-secondary" onClick={closeModal} disabled={loading}>
-                    Cancel
-                  </button>
-                  <button
-                    className={`btn-primary ${modalType === 'delete' ? 'btn-delete' : modalType === 'approve' ? 'btn-approve' : 'btn-disapprove'}`}
-                    onClick={modalType === 'delete' ? handleConfirmDelete : () => handleConfirmApproval(modalType === 'approve')}
-                    disabled={loading}
-                  >
-                    {loading ? (modalType === 'delete' ? 'Deleting...' : modalType === 'approve' ? 'Activating...' : 'Deactivating...') : modalType === 'delete' ? 'Delete' : modalType === 'approve' ? 'Activate' : 'Deactivate'}
-                  </button>
-                </div>
+              <div className="modal-box-body">
+                <ProfileBox
+                  userInfo={selectedStudent}
+                  onApprove={() => openModal(selectedStudent, 'approve')}
+                  onDisapprove={() => openModal(selectedStudent, 'disapprove')}
+                  onDelete={() => openModal(selectedStudent, 'delete')}
+                />
               </div>
-            )}
-          </div>
+
+              <div className="modal-footer">
+                <button className="box-btn" onClick={closeModal}><X size={20} /></button>
+              </div>
+            </div>
+          ) : (
+            <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+              <h3>{modalType === 'approve' ? 'Activate Student' : modalType === 'disapprove' ? 'Deactivate Student' : 'Delete Student'}</h3>
+              <div className="modal-body">
+                <p>
+                  Are you sure you want to {modalType === 'approve' ? 'activate' : modalType === 'disapprove' ? 'deactivate' : 'delete'}{' '}
+                  <strong>{selectedStudent.firstName} {selectedStudent.lastName}</strong>?
+                </p>
+                {modalType === 'delete' && <p>This action cannot be undone.</p>}
+              </div>
+              <div className="modal-footer">
+                <button className="btn-secondary" onClick={closeModal} disabled={loading}>Cancel</button>
+                <button
+                  className={`btn-primary ${modalType === 'delete' ? 'btn-delete' : modalType === 'approve' ? 'btn-approve' : 'btn-disapprove'}`}
+                  onClick={modalType === 'delete' ? handleConfirmDelete : () => handleConfirmApproval(modalType === 'approve')}
+                  disabled={loading}
+                >
+                  {loading ? (modalType === 'delete' ? 'Deleting...' : modalType === 'approve' ? 'Activating...' : 'Deactivating...') : modalType === 'delete' ? 'Delete' : modalType === 'approve' ? 'Activate' : 'Deactivate'}
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
       )}
     </div>
   );
@@ -799,17 +809,16 @@ function SchoolBills() {
   const [showImage, setShowImage] = useState(false);
 
   const classGroups = [
-    "Play Group",
-    "Kindergarten",
-    "Nursery",
-    "Primary 1 - 3",
-    "Primary 4 - 5",
-    "JSS 1 - 2",
-    "JSS 3",
-    "SS 1 - 2",
-    "SS 3",
+    'Play Group',
+    'Kindergarten',
+    'Nursery',
+    'Primary 1 - 3',
+    'Primary 4 - 5',
+    'JSS 1 - 2',
+    'JSS 3',
+    'SS 1 - 2',
+    'SS 3',
   ];
-
 
   return (
     <>
@@ -818,7 +827,10 @@ function SchoolBills() {
           <button
             key={group}
             className="class-card"
-            onClick={() => {setCurrentGrade(group); setShowImage(true);}}
+            onClick={() => {
+              setCurrentGrade(group);
+              setShowImage(true);
+            }}
           >
             <span>{group}</span>
             <span className="arrow">→</span>
@@ -827,18 +839,9 @@ function SchoolBills() {
       </div>
 
       {showImage && (
-        <div
-          className="image-modal"
-        >
-          <button
-            className="close-button"
-            onClick={() => setShowImage(false)}
-            aria-label="Close"
-          >
-            ×
-          </button>
-
-          <Bills grade={currentGrade}/>
+        <div className="image-modal">
+          <button className="close-button" onClick={() => setShowImage(false)} aria-label="Close">×</button>
+          <Bills grade={currentGrade} />
         </div>
       )}
     </>
@@ -846,12 +849,8 @@ function SchoolBills() {
 }
 
 export default function AcademicsPortal() {
-  const [role, setRole] = useState(null);
+  const role = getUserRole();
   const [activeModule, setActiveModule] = useState(null);
-
-  useEffect(() => {
-    setRole(getUserRole());
-  }, []);
 
   if (role !== 'admin') {
     return <UnderDevelopment section="Academics" />;
@@ -868,7 +867,7 @@ export default function AcademicsPortal() {
       case 'students':
         return <StudentsManagement />;
       case 'bills':
-        return <SchoolBills />
+        return <SchoolBills />;
       default:
         return null;
     }

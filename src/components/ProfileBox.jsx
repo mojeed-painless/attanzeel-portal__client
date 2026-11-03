@@ -49,12 +49,8 @@ export default function ProfileBox({ userInfo, onApprove, onDisapprove, onDelete
   const isStaff = userInfo?.role === 'staff' || userInfo?.role === 'teacher' || !!userInfo?.class || !!userInfo?.classes;
   const [isEditingClasses, setIsEditingClasses] = useState(false);
   const [availableClasses, setAvailableClasses] = useState([]);
-  const [draftClasses, setDraftClasses] = useState([]);
+  const [draftClasses, setDraftClasses] = useState(() => getAssignedClassList(userInfo));
   const [selectedClassToAdd, setSelectedClassToAdd] = useState('');
-
-  useEffect(() => {
-    setDraftClasses(getAssignedClassList(userInfo));
-  }, [userInfo?.class, userInfo?.classes]);
 
   useEffect(() => {
     const loadClasses = async () => {

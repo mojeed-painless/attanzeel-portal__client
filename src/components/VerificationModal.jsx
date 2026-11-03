@@ -13,13 +13,14 @@ const VerificationModal = ({ email, onVerify, onResend, onClose, isLoading }) =>
 
   // Countdown timer for resend
   useEffect(() => {
-    if (resendCountdown > 0) {
-      const timer = setTimeout(() => setResendCountdown(resendCountdown - 1), 1000);
-      return () => clearTimeout(timer);
-    } else if (resendCountdown === 0 && !canResend) {
-      setCanResend(true);
-    }
-  }, [resendCountdown, canResend]);
+    if (resendCountdown <= 0) return undefined;
+
+    const timer = setTimeout(() => {
+      setResendCountdown((prev) => prev - 1);
+    }, 1000);
+
+    return () => clearTimeout(timer);
+  }, [resendCountdown]);
 
   const handleCodeChange = (index, value) => {
     // Only allow digits

@@ -58,8 +58,7 @@ export default function ProfilePortal() {
     const fetchProfileData = async () => {
       setIsLoading(true);
       try {
-        const response = await getProfile();
-        const user = response.user;
+        const { user } = await getProfile();
         
         setUserData({
           firstName: user.firstName || '',
@@ -128,7 +127,7 @@ export default function ProfilePortal() {
   const handleSave = async () => {
     setIsSaving(true);
     try {
-      const response = await updateProfile({
+      await updateProfile({
         firstName: editableData.firstName,
         lastName: editableData.lastName,
         dateOfBirth: editableData.dateOfBirth,

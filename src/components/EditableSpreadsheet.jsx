@@ -4,31 +4,32 @@ import '../assets/styles/spreadsheet.css';
 import LoadingEffect from './LoadingEffect.jsx';
 
 export default function EditableSpreadsheet({ students = [], subjects = [], initialScores = {}, onSave, onSaveAndExit, onCancel }) {
-    const [scores, setScores] = useState({});
-    const [comments, setComments] = useState({});
-    const [hasChanges, setHasChanges] = useState(false);
-    const [showSuccess, setShowSuccess] = useState(false);
-    const [saving, setSaving] = useState(false);
-
-    useEffect(() => {
-        // Convert initialScores to the format expected by the component
+    const buildScoreMap = () => {
         const convertedScores = {};
-        const convertedComments = {};
         Object.entries(initialScores).forEach(([studentId, studentData]) => {
-            // Handle scores
             if (studentData.scores) {
                 Object.entries(studentData.scores).forEach(([subjectCode, scoreData]) => {
                     convertedScores[`${studentId}-${subjectCode}-test`] = scoreData.test?.toString() || '';
                     convertedScores[`${studentId}-${subjectCode}-exam`] = scoreData.exam?.toString() || '';
                 });
             }
-            // Handle comments
+        });
+        return convertedScores;
+    };
+
+    const buildCommentMap = () => {
+        const convertedComments = {};
+        Object.entries(initialScores).forEach(([studentId, studentData]) => {
             convertedComments[studentId] = studentData.comments || '';
         });
-        setScores(convertedScores);
-        setComments(convertedComments);
-        setHasChanges(false);
-    }, [initialScores]);
+        return convertedComments;
+    };
+
+    const [scores, setScores] = useState(() => buildScoreMap());
+    const [comments, setComments] = useState(() => buildCommentMap());
+    const [hasChanges, setHasChanges] = useState(false);
+    const [showSuccess, setShowSuccess] = useState(false);
+    const [saving, setSaving] = useState(false);
 
     useEffect(() => {
         if (showSuccess) {
@@ -129,7 +130,7 @@ export default function EditableSpreadsheet({ students = [], subjects = [], init
         });
         
         return ranks;
-    }, [students, scores, subjects]);
+    }, [students, scores, subjects, calculatePercentage]);
 
     const handleSave = async () => {
         const apiScores = {};

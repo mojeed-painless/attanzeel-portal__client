@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { getCurrentUser } from '../api/auth';
 import { getSettings } from '../api/settings';
@@ -27,38 +27,7 @@ export default function DashboardPortal() {
     tasks: '0',
   });
 
-  const adminInfoData = [
-    { title: 'TOTAL STUDENTS', value: settings.totalStudents ?? '0', IconComponent: GraduationCap, color: '#2563eb' },
-    { title: 'NUMBER OF SUBJECTS', value: '62', IconComponent: TrendingUp, color: '#10B981' },
-    { title: 'CURRENT TERM', value: settings.currentTerm, IconComponent: Clock4, color: '#F59E0B' },
-    { title: 'ACADEMIC SESSION', value: settings.currentSession, IconComponent: ClipboardList, color: '#ef4444' },
-  ];
-
-  // Fetch settings and student class subjects
-  useEffect(() => {
-    const initializeData = async () => {
-      try {
-        // Fetch settings first
-        await fetchSettings();
-
-        // Small delay to avoid rate limiting
-        await new Promise(resolve => setTimeout(resolve, 100));
-
-        // Fetch student subjects only for students
-        if (user?.role === 'student') {
-          await fetchStudentSubjects();
-        }
-      } catch (error) {
-        console.error('Error initializing dashboard data:', error);
-        // Don't show error to user for initialization failures
-      }
-    };
-
-    initializeData();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  const fetchStudentSubjects = async () => {
+  const fetchStudentSubjects = useCallback(async () => {
     if (user?.role !== 'student' || !user?.class) {
       console.warn('Cannot fetch student subjects because user is not a student or user.class is missing', user);
       return;
@@ -82,7 +51,7 @@ export default function DashboardPortal() {
         console.error('API error response:', error.response.data);
       }
     }
-  };
+  }, [user]);
 
   const fetchSettings = async () => {
     try {
@@ -92,12 +61,32 @@ export default function DashboardPortal() {
       }
     } catch (error) {
       console.error('Error fetching settings:', error);
-      // Don't show error message for settings fetch failure
     }
   };
 
+  const adminInfoData = [
+    { title: 'TOTAL STUDENTS', value: settings.totalStudents ?? '0', IconComponent: GraduationCap, color: '#2563eb' },
+    { title: 'NUMBER OF SUBJECTS', value: '62', IconComponent: TrendingUp, color: '#10B981' },
+    { title: 'CURRENT TERM', value: settings.currentTerm, IconComponent: Clock4, color: '#F59E0B' },
+    { title: 'ACADEMIC SESSION', value: settings.currentSession, IconComponent: ClipboardList, color: '#ef4444' },
+  ];
 
+  useEffect(() => {
+    const initializeData = async () => {
+      try {
+        await fetchSettings();
+        await new Promise((resolve) => setTimeout(resolve, 100));
 
+        if (user?.role === 'student') {
+          await fetchStudentSubjects();
+        }
+      } catch (error) {
+        console.error('Error initializing dashboard data:', error);
+      }
+    };
+
+    initializeData();
+  }, [fetchStudentSubjects, user?.class, user?.department, user?.role]);
 
   return (
     <>
@@ -144,18 +133,6 @@ export default function DashboardPortal() {
           })}
         </div>)}
 
-
-
-
-
-
-
-
-
-        {/* *********************** ADMIN CODES *********************** */}
-
-
-
         {user?.role === 'admin' && (
           <>
           <div className="portal__statistics-cards">
@@ -176,13 +153,8 @@ export default function DashboardPortal() {
             })}
           </div>
           </>
-          
-      
       )}
-
-
        </section>
-
     </>
   );
 }

@@ -41,7 +41,6 @@ export default function FeeStructure({ grade }) {
   const maleSub1 = subtotal(leftItems, 'malePrice');
   const femaleSub1 = subtotal(leftItems, 'femalePrice');
   const sub2 = subtotal(rightItems, 'malePrice');
-  // const femaleSub2 = subtotal(rightItems, 'femalePrice');
 
   const handleChange = (itemName, field, value) => {
     const items = bill.items.map((item) =>
@@ -53,7 +52,7 @@ export default function FeeStructure({ grade }) {
   const handleDownload = async () => {
     if (!billRef.current) return;
 
-    try {onChangeTheme
+    try {
       const canvas = await html2canvas(billRef.current, {
         scale: 2,
         useCORS: true,
@@ -219,7 +218,7 @@ export default function FeeStructure({ grade }) {
               Download PDF
             </button>
             <button onClick={() => setEditing(true)}>
-              Edit Prices
+              Edit Bill
             </button>
           </div>
         )}

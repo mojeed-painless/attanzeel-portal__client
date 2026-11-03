@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { getResultsByYear, getResultsByYearTermClass, approveResults, rejectResults, reverseApproval } from '../api/results.js';
 import { getClassSubjects } from '../api/classes.js';
 import SpreadSheet from './SpreadSheet.jsx';
@@ -47,11 +47,7 @@ const ResultApproval = () => {
     const [error, setError] = useState('');
     const [showModal, setShowModal] = useState(false);
 
-    useEffect(() => {
-        fetchResults();
-    }, [academicYear]);
-
-    const fetchResults = async () => {
+    const fetchResults = useCallback(async () => {
         try {
             setLoading(true);
             setError('');
@@ -63,7 +59,37 @@ const ResultApproval = () => {
         } finally {
             setLoading(false);
         }
-    };
+    }, [academicYear]);
+
+    useEffect(() => {
+        let isMounted = true;
+
+        const loadResults = async () => {
+            try {
+                setLoading(true);
+                setError('');
+                const data = await getResultsByYear(academicYear);
+                if (isMounted) {
+                    setResults(data);
+                }
+            } catch (error) {
+                console.error('Error fetching results:', error);
+                if (isMounted) {
+                    setError('Unable to load approval data. Please try again.');
+                }
+            } finally {
+                if (isMounted) {
+                    setLoading(false);
+                }
+            }
+        };
+
+        loadResults();
+
+        return () => {
+            isMounted = false;
+        };
+    }, [academicYear]);
 
     const handleView = async (cls) => {
         try {

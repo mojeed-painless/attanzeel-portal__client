@@ -1,13 +1,18 @@
-import React, { useState, useMemo, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { Edit } from 'lucide-react';
 import '../assets/styles/spreadsheet.css'
 import EditableSpreadsheet from './EditableSpreadsheet';
 import { updateStudentScores, submitForApproval, getApprovalStatus } from '../api/results.js';
 
+const normalizeScores = (scores = {}) => {
+    if (!scores) return {};
+    return typeof scores.toObject === 'function' ? scores.toObject() : scores;
+};
+
 export default function SpreadSheet({ students = [], subjects = [], initialScores = {}, academicYear, termName, className, department, readOnly = false, allStudents = [], firstTermScores = {}, secondTermScores = {} }) {
     const [editMode, setEditMode] = useState(false);
-    const [scores, setScores] = useState(initialScores);
-    const [displayData, setDisplayData] = useState(initialScores);
+    const [scores, setScores] = useState(() => normalizeDisplayData(initialScores));
+    const [displayData, setDisplayData] = useState(() => normalizeDisplayData(initialScores));
     const [approvalStatus, setApprovalStatus] = useState(null);
 
     const isThirdTerm = termName === 'Third Term';
@@ -26,12 +31,6 @@ export default function SpreadSheet({ students = [], subjects = [], initialScore
             return acc;
         }, {});
     }, [resolveStudentId]);
-
-    useEffect(() => {
-        const normalized = normalizeDisplayData(initialScores);
-        setScores(normalized);
-        setDisplayData(normalized);
-    }, [initialScores, normalizeDisplayData]);
 
     useEffect(() => {
         const fetchApprovalStatus = async () => {
@@ -80,11 +79,6 @@ export default function SpreadSheet({ students = [], subjects = [], initialScore
             // You might want to show an error message to the user here
         }
     };
-
-    const normalizeScores = useCallback((scores) => {
-        if (!scores) return {};
-        return typeof scores.toObject === 'function' ? scores.toObject() : scores;
-    }, []);
 
     // Helper to get third-term score (S column from current term)
     const getThirdTermScore = useCallback((studentId, subject) => {
@@ -162,7 +156,7 @@ export default function SpreadSheet({ students = [], subjects = [], initialScore
         }, 0);
 
         return parseFloat((mo / (subjectKeys.length * 100) * 100).toFixed(2));
-    }, [normalizeScores, normalizedSubjects]);
+    }, [normalizedSubjects]);
 
     const calculatePercentage = useCallback((studentId) => {
         if (normalizedSubjects.length === 0) return 0;

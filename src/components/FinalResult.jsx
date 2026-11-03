@@ -1,6 +1,4 @@
-import { useState, useEffect, useMemo, useRef } from 'react';
-import html2canvas from 'html2canvas';
-import jsPDF from 'jspdf';
+import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import '../assets/styles/final-results.css';
 import cardHeader from '../assets/images/card-header.png';
 import { grades } from '../data';
@@ -74,25 +72,6 @@ export default function FinalResult({
 
   const currentStudentId = resolveStudentId(studentResult?.studentId || studentResult?.id || studentResult?._id);
 
-  const getRemark = (score) => {
-    if (isSeniorSecondary) {
-      if (score >= 80) return 'A1';
-      if (score >= 70) return 'B2';
-      if (score >= 65) return 'B3';
-      if (score >= 60) return 'C4';
-      if (score >= 55) return 'C5';
-      if (score >= 50) return 'C6';
-      if (score >= 45) return 'D7';
-      if (score >= 40) return 'E8';
-      return 'F9';
-    } else {
-      if (score >= 75) return 'Excellent';
-      if (score >= 66) return 'Very Good';
-      if (score >= 55) return 'Good';
-      if (score >= 50) return 'Average';
-      return 'B.Average';
-    }
-  };
   const [subjectNames, setSubjectNames] = useState({});
   const removedSubjectCodes = useMemo(() => Array.isArray(removedSubjects) ? removedSubjects.map((subject) => subject.code) : [], [removedSubjects]);
 
@@ -131,6 +110,26 @@ export default function FinalResult({
 
     return Array.from(allKeys).filter((subject) => !removedSubjectCodes.includes(subject));
   }, [studentScores, currentFirstTermScores, currentSecondTermScores, removedSubjectCodes, isThirdTerm]);
+
+  const getRemark = useCallback((score) => {
+    if (isSeniorSecondary) {
+      if (score >= 80) return 'A1';
+      if (score >= 70) return 'B2';
+      if (score >= 65) return 'B3';
+      if (score >= 60) return 'C4';
+      if (score >= 55) return 'C5';
+      if (score >= 50) return 'C6';
+      if (score >= 45) return 'D7';
+      if (score >= 40) return 'E8';
+      return 'F9';
+    }
+
+    if (score >= 75) return 'Excellent';
+    if (score >= 66) return 'Very Good';
+    if (score >= 55) return 'Good';
+    if (score >= 50) return 'Average';
+    return 'B.Average';
+  }, [isSeniorSecondary]);
 
   const subjectRows = useMemo(() => {
     return subjects.map((subject) => {
@@ -187,7 +186,7 @@ export default function FinalResult({
         classHighest,
       };
     });
-  }, [subjects, studentScores, classStudents, firstTermScores, secondTermScores, isThirdTerm, currentStudentId]);
+  }, [subjects, studentScores, classStudents, firstTermScores, secondTermScores, isThirdTerm, currentStudentId, getRemark]);
 
   const totalMarkObtainable = subjectRows.length * 100;
   const markObtained = subjectRows.reduce((sum, row) => sum + (isThirdTerm ? row.average : row.total), 0);
@@ -229,6 +228,11 @@ export default function FinalResult({
     if (!resultRef.current) return;
 
     try {
+      const [{ default: html2canvas }, { default: jsPDF }] = await Promise.all([
+        import('html2canvas'),
+        import('jspdf'),
+      ]);
+
       const canvas = await html2canvas(resultRef.current, {
         scale: 2,
         useCORS: true,
@@ -254,31 +258,6 @@ export default function FinalResult({
     } catch (error) {
       console.error('Error downloading result PDF:', error);
     }
-  };
-
-  const downloadPDF = () => {
-    const input = document.getElementById('final-result-card');
-    html2canvas(input, { scale: 2 }).then((canvas) => {
-      const imgData = canvas.toDataURL('image/png');
-      const pdf = new jsPDF('p', 'mm', 'a4');
-      const imgWidth = 210;
-      const pageHeight = 295;
-      const imgHeight = (canvas.height * imgWidth) / canvas.width;
-      let heightLeft = imgHeight;
-
-      let position = 0;
-      pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
-      heightLeft -= pageHeight;
-
-      while (heightLeft >= 0) {
-        position = heightLeft - imgHeight;
-        pdf.addPage();
-        pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
-        heightLeft -= pageHeight;
-      }
-
-      pdf.save('result-card.pdf');
-    });
   };
 
   return (
