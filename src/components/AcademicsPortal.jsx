@@ -5,6 +5,7 @@ import { getAllClasses } from '../api/classes';
 import {
   getNextStudentUsername,
   getAllStudents,
+  promoteAllStudents,
   updateStudentApproval,
   deleteStudent,
 } from '../api/students';
@@ -32,6 +33,7 @@ import {
   Clock,
   Calendar,
   Edit3,
+  GraduationCap,
 } from 'lucide-react';
 
 import '../assets/styles/bills.css';
@@ -45,6 +47,8 @@ function AcademicsSettings() {
   const [editMode, setEditMode] = useState(false);
   const [updating, setUpdating] = useState(false);
   const [message, setMessage] = useState('');
+  const [promoting, setPromoting] = useState(false);
+  const [promotionFeedback, setPromotionFeedback] = useState({ type: '', message: '' });
 
   useEffect(() => {
     const loadSettings = async () => {
@@ -88,6 +92,30 @@ function AcademicsSettings() {
       setMessage(error.response?.data?.message || 'Error updating settings');
     } finally {
       setUpdating(false);
+    }
+  };
+
+  const handlePromoteStudents = async () => {
+    const confirmed = window.confirm(
+      'Promote all students in recognized classes by one grade? JSS 3 students will enter SS 1 in Science, and SS 3 students will be marked Graduated. This bulk change cannot be automatically undone.'
+    );
+    if (!confirmed) return;
+
+    try {
+      setPromoting(true);
+      setPromotionFeedback({ type: '', message: '' });
+      const response = await promoteAllStudents();
+      const feedbackMessage = response.updatedCount
+        ? `Promotion complete: ${response.promotedCount} students promoted and ${response.graduatedCount} graduated.`
+        : 'No students in the promotion classes were found.';
+      setPromotionFeedback({ type: 'success', message: feedbackMessage });
+    } catch (error) {
+      setPromotionFeedback({
+        type: 'error',
+        message: error.response?.data?.message || error.message || 'Unable to promote students.',
+      });
+    } finally {
+      setPromoting(false);
     }
   };
 
@@ -158,6 +186,27 @@ function AcademicsSettings() {
             </div>
           </div>
         )}
+
+        <div className="student-promotion">
+          <div className="student-promotion__copy">
+            <h3>Promote Students</h3>
+            <p>Move each student forward one class. JSS 3 advances to SS 1 in Science; SS 3 is marked Graduated.</p>
+            {promotionFeedback.message && (
+              <p className={`student-promotion__feedback student-promotion__feedback--${promotionFeedback.type}`} role="status">
+                {promotionFeedback.message}
+              </p>
+            )}
+          </div>
+          <button
+            className="student-promotion__button"
+            type="button"
+            onClick={handlePromoteStudents}
+            disabled={promoting}
+          >
+            <GraduationCap size={18} />
+            {promoting ? 'Promoting...' : 'Promote All Students'}
+          </button>
+        </div>
       </div>
     </section>
   );

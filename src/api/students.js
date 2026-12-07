@@ -24,6 +24,24 @@ export const getAllStudents = async () => {
   }
 };
 
+/** Promote every student with a recognized current class by one grade. */
+export const promoteAllStudents = async () => {
+  const token = localStorage.getItem('token');
+  if (!token) {
+    throw new Error('No authentication token found. Please log in again.');
+  }
+
+  try {
+    const response = await axios.post(`${API_URL}/promote`, {}, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    return response.data;
+  } catch (error) {
+    console.error('Error promoting students:', error);
+    throw error;
+  }
+};
+
 /**
  * Get students by class
  */

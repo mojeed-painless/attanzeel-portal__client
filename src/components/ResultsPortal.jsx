@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import '../assets/styles/dashboard.css';
 import '../assets/styles/result-portal.css';
 import '../assets/styles/academics-portal.css';
-import { getCurrentUser } from '../api/auth.js';
+import { getCurrentUser, getProfile } from '../api/auth.js';
 import SpreadSheet from './SpreadSheet.jsx'
 import ResultApproval from './ResultApproval.jsx'
 import { getStudentsByClass, getStudentsByClassAndDepartment } from '../api/students.js'
@@ -34,6 +34,18 @@ const normalizeScores = (scores) => {
 const resolveStudentId = (studentId) => {
   if (!studentId) return null;
   return typeof studentId === 'object' ? studentId._id || studentId.toString() : studentId;
+};
+
+const normalizeAssignedClasses = (user) => {
+  const rawClasses = Array.isArray(user?.classes) && user.classes.length
+    ? user.classes
+    : user?.class || [];
+
+  const classes = Array.isArray(rawClasses)
+    ? rawClasses
+    : String(rawClasses).split(/[,;|]+/);
+
+  return classes.map((className) => String(className).trim()).filter(Boolean);
 };
 
 const getClassWideStudentsFromResults = (resultData, termName, className, department) => {
@@ -256,7 +268,27 @@ export default function ResultsPortal() {
   const [firstTermScores, setFirstTermScores] = useState({});
   const [secondTermScores, setSecondTermScores] = useState({});
   const user = getCurrentUser();
+  const [assignedClasses, setAssignedClasses] = useState(() => normalizeAssignedClasses(user));
   const [activeModule, setActiveModule] = useState(null);
+
+  useEffect(() => {
+    if (user?.role !== 'staff') return;
+
+    let isActive = true;
+    getProfile()
+      .then((response) => {
+        if (isActive && response?.user) {
+          setAssignedClasses(normalizeAssignedClasses(response.user));
+        }
+      })
+      .catch((error) => {
+        console.error('Error refreshing staff class assignments:', error);
+      });
+
+    return () => {
+      isActive = false;
+    };
+  }, [user?.id, user?.role, selectedClass]);
   
   const fetchAllClassWideStudents = async (className, department) => {
     if (!className || !selectedYear || !selectedTerm) return [];
@@ -294,27 +326,8 @@ export default function ResultsPortal() {
   const seniorDepartments = ['Science', 'Art', 'Commercial'];
   const isSeniorClass = selectedClass.startsWith('SS ');
 
-  const assignedClasses = React.useMemo(() => {
-    const rawClasses = user?.classes || user?.class || [];
-
-    if (Array.isArray(rawClasses)) {
-      return rawClasses
-        .map((className) => String(className).trim())
-        .filter(Boolean);
-    }
-
-    return String(rawClasses)
-      .split(/[,;|]+/)
-      .map((className) => className.trim())
-      .filter(Boolean);
-  }, [user?.classes, user?.class]);
-
-  const canEditSelectedClass = React.useMemo(() => {
-    if (user?.role === 'admin') return true;
-    if (user?.role !== 'staff') return false;
-    if (!selectedClass) return false;
-    return assignedClasses.includes(selectedClass);
-  }, [user?.role, selectedClass, assignedClasses]);
+  const canEditSelectedClass = user?.role === 'admin'
+    || (user?.role === 'staff' && Boolean(selectedClass) && assignedClasses.includes(selectedClass));
 
   const fetchStudents = async (className) => {
     if (!className) return;
