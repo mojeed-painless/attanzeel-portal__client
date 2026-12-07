@@ -9,6 +9,21 @@ const normalizeScores = (scores = {}) => {
     return typeof scores.toObject === 'function' ? scores.toObject() : scores;
 };
 
+const resolveStudentId = (studentId) => {
+    if (studentId == null) return null;
+    return typeof studentId === 'object' ? (studentId._id || studentId.toString()) : String(studentId);
+};
+
+const normalizeDisplayData = (data) => {
+    if (!data || typeof data !== 'object') return {};
+    return Object.entries(data).reduce((acc, [studentId, studentData]) => {
+        const normalizedId = resolveStudentId(studentId);
+        if (!normalizedId) return acc;
+        acc[normalizedId] = studentData;
+        return acc;
+    }, {});
+};
+
 export default function SpreadSheet({ students = [], subjects = [], initialScores = {}, academicYear, termName, className, department, readOnly = false, allStudents = [], firstTermScores = {}, secondTermScores = {} }) {
     const [editMode, setEditMode] = useState(false);
     const [scores, setScores] = useState(() => normalizeDisplayData(initialScores));
@@ -16,21 +31,6 @@ export default function SpreadSheet({ students = [], subjects = [], initialScore
     const [approvalStatus, setApprovalStatus] = useState(null);
 
     const isThirdTerm = termName === 'Third Term';
-
-    const resolveStudentId = useCallback((studentId) => {
-        if (studentId == null) return null;
-        return typeof studentId === 'object' ? (studentId._id || studentId.toString()) : String(studentId);
-    }, []);
-
-    const normalizeDisplayData = useCallback((data) => {
-        if (!data || typeof data !== 'object') return {};
-        return Object.entries(data).reduce((acc, [studentId, studentData]) => {
-            const normalizedId = resolveStudentId(studentId);
-            if (!normalizedId) return acc;
-            acc[normalizedId] = studentData;
-            return acc;
-        }, {});
-    }, [resolveStudentId]);
 
     useEffect(() => {
         const fetchApprovalStatus = async () => {

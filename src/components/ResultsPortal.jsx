@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import '../assets/styles/dashboard.css';
 import '../assets/styles/result-portal.css';
+import '../assets/styles/academics-portal.css';
 import { getCurrentUser } from '../api/auth.js';
 import SpreadSheet from './SpreadSheet.jsx'
 import ResultApproval from './ResultApproval.jsx'
@@ -80,6 +81,7 @@ function ResultChecker({
           <option value="2023-2024">2023/2024</option>
           <option value="2024-2025">2024/2025</option>
           <option value="2025-2026">2025/2026</option>
+          <option value="2026-2027">2026/2027</option>
         </select>
 
         <select value={selectedTerm} onChange={(e) => onTermChange(e.target.value)}>
@@ -137,6 +139,7 @@ function InputResult({
           <option value="2023-2024">2023-2024</option>
           <option value="2024-2025">2024-2025</option>
           <option value="2025-2026">2025-2026</option>
+          <option value="2026-2027">2026-2027</option>
         </select>
 
         <select value={selectedTerm} onChange={(e) => onTermChange(e.target.value)}>

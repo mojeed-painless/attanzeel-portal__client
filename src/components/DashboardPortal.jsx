@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { getCurrentUser } from '../api/auth';
 import { getSettings } from '../api/settings';
@@ -15,6 +15,9 @@ import {
 
 export default function DashboardPortal() {
   const user = getCurrentUser();
+  const userRole = user?.role;
+  const userClass = user?.class;
+  const userDepartment = user?.department;
   const [settings, setSettings] = useState({
     currentTerm: 'First Term',
     currentSession: '2025/2026',
@@ -27,43 +30,6 @@ export default function DashboardPortal() {
     tasks: '0',
   });
 
-  const fetchStudentSubjects = useCallback(async () => {
-    if (user?.role !== 'student' || !user?.class) {
-      console.warn('Cannot fetch student subjects because user is not a student or user.class is missing', user);
-      return;
-    }
-
-    try {
-      console.log('Fetching subjects for:', user.class, user.department);
-      const response = await getClassSubjects(user.class, user.department);
-      if (response.success && response.subjectCount != null) {
-        console.log('Subjects fetched successfully:', response.subjectCount);
-        setStudentStats((prev) => ({
-          ...prev,
-          subjects: response.subjectCount.toString(),
-        }));
-      } else {
-        console.warn('Unexpected subjects response:', response);
-      }
-    } catch (error) {
-      console.error('Error fetching student subjects:', error.message);
-      if (error.response) {
-        console.error('API error response:', error.response.data);
-      }
-    }
-  }, [user]);
-
-  const fetchSettings = async () => {
-    try {
-      const response = await getSettings();
-      if (response.success) {
-        setSettings(response.settings);
-      }
-    } catch (error) {
-      console.error('Error fetching settings:', error);
-    }
-  };
-
   const adminInfoData = [
     { title: 'TOTAL STUDENTS', value: settings.totalStudents ?? '0', IconComponent: GraduationCap, color: '#2563eb' },
     { title: 'NUMBER OF SUBJECTS', value: '62', IconComponent: TrendingUp, color: '#10B981' },
@@ -72,21 +38,54 @@ export default function DashboardPortal() {
   ];
 
   useEffect(() => {
+    let isActive = true;
+
     const initializeData = async () => {
       try {
-        await fetchSettings();
-        await new Promise((resolve) => setTimeout(resolve, 100));
-
-        if (user?.role === 'student') {
-          await fetchStudentSubjects();
+        const response = await getSettings();
+        if (isActive && response.success) {
+          setSettings(response.settings);
         }
       } catch (error) {
-        console.error('Error initializing dashboard data:', error);
+        console.error('Error fetching settings:', error);
+      }
+
+      if (!isActive) return;
+      if (userRole !== 'student') return;
+      if (!userClass) {
+        console.warn('Cannot fetch student subjects because user.class is missing', {
+          role: userRole,
+          className: userClass,
+        });
+        return;
+      }
+
+      try {
+        const response = await getClassSubjects(userClass, userDepartment);
+        if (!isActive) return;
+
+        if (response.success && response.subjectCount != null) {
+          setStudentStats((prev) => ({
+            ...prev,
+            subjects: response.subjectCount.toString(),
+          }));
+        } else {
+          console.warn('Unexpected subjects response:', response);
+        }
+      } catch (error) {
+        console.error('Error fetching student subjects:', error.message);
+        if (error.response) {
+          console.error('API error response:', error.response.data);
+        }
       }
     };
 
     initializeData();
-  }, [fetchStudentSubjects, user?.class, user?.department, user?.role]);
+
+    return () => {
+      isActive = false;
+    };
+  }, [userClass, userDepartment, userRole]);
 
   return (
     <>
