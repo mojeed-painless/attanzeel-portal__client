@@ -6,6 +6,7 @@ import {
   getNextStudentUsername,
   getAllStudents,
   promoteAllStudents,
+  demoteAllStudents,
   updateStudentApproval,
   deleteStudent,
 } from '../api/students';
@@ -48,7 +49,8 @@ function AcademicsSettings() {
   const [updating, setUpdating] = useState(false);
   const [message, setMessage] = useState('');
   const [promoting, setPromoting] = useState(false);
-  const [promotionFeedback, setPromotionFeedback] = useState({ type: '', message: '' });
+  const [demoting, setDemoting] = useState(false);
+  const [classChangeFeedback, setClassChangeFeedback] = useState({ type: '', message: '' });
 
   useEffect(() => {
     const loadSettings = async () => {
@@ -103,14 +105,14 @@ function AcademicsSettings() {
 
     try {
       setPromoting(true);
-      setPromotionFeedback({ type: '', message: '' });
+      setClassChangeFeedback({ type: '', message: '' });
       const response = await promoteAllStudents();
       const feedbackMessage = response.updatedCount
         ? `Promotion complete: ${response.promotedCount} students promoted and ${response.graduatedCount} graduated.`
         : 'No students in the promotion classes were found.';
-      setPromotionFeedback({ type: 'success', message: feedbackMessage });
+      setClassChangeFeedback({ type: 'success', message: feedbackMessage });
     } catch (error) {
-      setPromotionFeedback({
+      setClassChangeFeedback({
         type: 'error',
         message: error.response?.data?.message || error.message || 'Unable to promote students.',
       });
@@ -118,6 +120,32 @@ function AcademicsSettings() {
       setPromoting(false);
     }
   };
+
+  const handleDemoteStudents = async () => {
+    const confirmed = window.confirm(
+      'Demote all eligible students by one class? Graduated students return to SS 3, SS 1 students move to JSS 3 with department cleared, and Play Group students remain unchanged. This bulk change cannot be automatically undone.'
+    );
+    if (!confirmed) return;
+
+    try {
+      setDemoting(true);
+      setClassChangeFeedback({ type: '', message: '' });
+      const response = await demoteAllStudents();
+      const feedbackMessage = response.updatedCount
+        ? `Demotion complete: ${response.demotedCount} students demoted. ${response.unchangedCount} Play Group students remain unchanged.`
+        : 'No students can be demoted. Play Group is the lowest class.';
+      setClassChangeFeedback({ type: 'success', message: feedbackMessage });
+    } catch (error) {
+      setClassChangeFeedback({
+        type: 'error',
+        message: error.response?.data?.message || error.message || 'Unable to demote students.',
+      });
+    } finally {
+      setDemoting(false);
+    }
+  };
+
+  const isChangingClasses = promoting || demoting;
 
   return (
     <section className="admin__settings-section">
@@ -187,13 +215,13 @@ function AcademicsSettings() {
           </div>
         )}
 
-        <div className="student-promotion">
+        {/* <div className="student-promotion">
           <div className="student-promotion__copy">
             <h3>Promote Students</h3>
             <p>Move each student forward one class. JSS 3 advances to SS 1 in Science; SS 3 is marked Graduated.</p>
-            {promotionFeedback.message && (
-              <p className={`student-promotion__feedback student-promotion__feedback--${promotionFeedback.type}`} role="status">
-                {promotionFeedback.message}
+            {classChangeFeedback.message && (
+              <p className={`student-promotion__feedback student-promotion__feedback--${classChangeFeedback.type}`} role="status">
+                {classChangeFeedback.message}
               </p>
             )}
           </div>
@@ -201,12 +229,28 @@ function AcademicsSettings() {
             className="student-promotion__button"
             type="button"
             onClick={handlePromoteStudents}
-            disabled={promoting}
+            disabled={isChangingClasses}
           >
             <GraduationCap size={18} />
             {promoting ? 'Promoting...' : 'Promote All Students'}
           </button>
         </div>
+
+        <div className="student-promotion student-promotion--demotion">
+          <div className="student-promotion__copy">
+            <h3>Demote Students</h3>
+            <p>Move each eligible student back one class. Graduated students return to SS 3; Play Group remains unchanged.</p>
+          </div>
+          <button
+            className="student-promotion__button student-promotion__button--demotion"
+            type="button"
+            onClick={handleDemoteStudents}
+            disabled={isChangingClasses}
+          >
+            <GraduationCap size={18} />
+            {demoting ? 'Demoting...' : 'Demote All Students'}
+          </button>
+        </div> */}
       </div>
     </section>
   );

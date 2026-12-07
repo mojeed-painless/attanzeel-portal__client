@@ -42,6 +42,24 @@ export const promoteAllStudents = async () => {
   }
 };
 
+/** Demote every student with a recognized current class by one grade. */
+export const demoteAllStudents = async () => {
+  const token = localStorage.getItem('token');
+  if (!token) {
+    throw new Error('No authentication token found. Please log in again.');
+  }
+
+  try {
+    const response = await axios.post(`${API_URL}/demote`, {}, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    return response.data;
+  } catch (error) {
+    console.error('Error demoting students:', error);
+    throw error;
+  }
+};
+
 /**
  * Get students by class
  */

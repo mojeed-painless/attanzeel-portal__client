@@ -488,6 +488,12 @@
   background: #fff7ed;
 }
 
+.student-promotion--demotion {
+  border-color: #fecaca;
+  border-left-color: #b91c1c;
+  background: #fef2f2;
+}
+
 .student-promotion__copy {
   min-width: 0;
 }
@@ -496,6 +502,10 @@
   margin: 0 0 0.35rem;
   color: #7c2d12;
   font-size: 1rem;
+}
+
+.student-promotion--demotion .student-promotion__copy h3 {
+  color: #991b1b;
 }
 
 .student-promotion__copy p {
@@ -521,6 +531,14 @@
 
 .student-promotion__button:hover:not(:disabled) {
   background: #92400e;
+}
+
+.student-promotion__button--demotion {
+  background: #b91c1c;
+}
+
+.student-promotion__button--demotion:hover:not(:disabled) {
+  background: #991b1b;
 }
 
 .student-promotion__button:disabled {
