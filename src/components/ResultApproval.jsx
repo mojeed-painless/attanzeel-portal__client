@@ -39,7 +39,7 @@ const ResultApproval = () => {
     const [results, setResults] = useState([]);
     const [selectedResult, setSelectedResult] = useState(null);
     const [subjects, setSubjects] = useState([]);
-    const [academicYear, setAcademicYear] = useState('2025-2026');
+    const [academicYear, setAcademicYear] = useState('2026-2027');
     const [classWideStudents, setClassWideStudents] = useState([]);
     const [firstTermScores, setFirstTermScores] = useState({});
     const [secondTermScores, setSecondTermScores] = useState({});
@@ -208,6 +208,7 @@ const ResultApproval = () => {
                 <select value={academicYear} onChange={(e) => setAcademicYear(e.target.value)}>
                     <option value="2024-2025">2024 - 2025</option>
                     <option value="2025-2026">2025 - 2026</option>
+                    <option value="2026-2027">2026 - 2027</option>
                 </select>
             </div>
 
@@ -309,13 +310,16 @@ const ResultApproval = () => {
                         </div>
                         <div className="result-modal-content">
                             <SpreadSheet
-                                students={(selectedResult.students || []).map(s => {
-                                    const studentId = typeof s.studentId === 'object' ? s.studentId._id || s.studentId.toString() : s.studentId;
-                                    return { id: studentId, name: s.studentId?.name || 'Unknown Student' };
+                                students={(selectedResult.students || []).flatMap(s => {
+                                    const studentId = resolveStudentId(s.studentId);
+                                    return studentId
+                                        ? [{ id: studentId, name: s.studentId?.name || 'Unknown Student' }]
+                                        : [];
                                 })}
                                 subjects={subjects}
                                 initialScores={(selectedResult.students || []).reduce((acc, s) => {
-                                    const studentId = typeof s.studentId === 'object' ? s.studentId._id || s.studentId.toString() : s.studentId;
+                                    const studentId = resolveStudentId(s.studentId);
+                                    if (!studentId) return acc;
                                     const rawScores = s.scores && typeof s.scores.toObject === 'function' ? s.scores.toObject() : s.scores;
                                     acc[studentId] = {
                                         scores: rawScores || {},

@@ -68,10 +68,15 @@
   display: flex;
   align-items: center;
   gap: 0.6rem;
+  width: 100%;
   padding: 0.3rem 0.7rem;
+  border: none;
   border-radius: 0.5rem;
+  background: transparent;
   color: white;
   cursor: pointer;
+  font: inherit;
+  text-align: left;
   transition: all 400ms ease;
 }
 

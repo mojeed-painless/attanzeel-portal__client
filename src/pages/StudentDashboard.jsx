@@ -1,5 +1,5 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { getCurrentUser, logout } from '../api/auth.js';
 import navLogo from '../assets/images/atlogo.png';
 import { asideNavigation, toSentenceCase } from '../data.js';
@@ -100,18 +100,21 @@ const StudentDashboard = () => {
           {asideNavigation.map(({ name }) => (
             name === 'Sign Out' ? (
               <button key={name}
+                type="button"
                 className='aside__logout-btn aside__nav-item'
                 onClick={() => { setConfirmLogout(true); setIsSidebarOpen(false); }}
               >
                 <span className='aside__nav-text'>{name}</span>
               </button>
             ) : (
-              <Link key={name}
+              <button
+                key={name}
+                type="button"
                 className={`aside__nav-item ${activeLink === name ? 'active' : ''}`}
                 onClick={() => handleLinkClick(name)}
               >
                 <span className='aside__nav-text'>{name}</span>
-              </Link>
+              </button>
             )
           ))}
         </aside>
